@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Tuya IoT Control - Smart Home Dashboard</title>
+    
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        /* Splash Screen */
+        .splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.5s ease;
+        }
+
+        .splash-content {
+            text-align: center;
+            animation: fadeInUp 0.8s ease;
+        }
+
+        .splash-icon {
+            font-size: 80px;
+            color: white;
+            margin-bottom: 20px;
+            animation: pulse 1.5s infinite;
+        }
+
+        .splash-title {
+            font-size: 32px;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 10px;
+        }
+
+        .splash-subtitle {
+            font-size: 16px;
+            color: rgba(255,255,255,0.8);
+        }
+
+        /* Main App Container */
+        .app-container {
+            display: none;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Auth Container */
+        .auth-container {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .auth-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 400px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: slideUp 0.5s ease;
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .auth-icon {
+            font-size: 50px;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .auth-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .auth-subtitle {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102,126,234,0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #666;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .auth-link {
+            text-align: center;
+            margin-top: 20px;
+            color: #666;
+        }
+
+        .auth-link a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* Main App Header */
+        .app-header {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            font-size: 28px;
+            color: #667eea;
+        }
+
+        .logo-text {
+            font-size: 20px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .group-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .group-badge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-name {
+            font-weight: 600;
+            color: #555;
+        }
+
+        .logout-btn {
+            background: none;
+            border: none;
+            color: #ff6b6b;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 5px;
+            transition: transform 0.3s;
+        }
+
+        .logout-btn:hover {
+            transform: scale(1.1);
+        }
+
+        /* Navigation Tabs */
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            background: white;
+            padding: 10px;
+            border-radius: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .nav-tab {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            background: none;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .nav-tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        /* Content Panels */
+        .panel {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .panel.active {
+            display: block;
+        }
+
+        /* Device Grid */
+        .device-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .device-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+
+        .device-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .device-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .device-icon {
+            font-size: 40px;
+            color: #667eea;
+        }
+
+        .device-status {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-on {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-off {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .device-name {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .device-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .control-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .btn-on {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-on:hover {
+            background: #218838;
+        }
+
+        .btn-off {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-off:hover {
+            background: #c82333;
+        }
+
+        .btn-pair {
+            background: #667eea;
+            color: white;
+            margin-bottom: 20px;
+        }
+
+        /* Group Section */
+        .group-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .invite-code {
+            background: #f0f0f0;
+            padding: 15px;
+            border-radius: 10px;
+            font-family: monospace;
+            font-size: 20px;
+            text-align: center;
+            letter-spacing: 2px;
+            margin: 15px 0;
+        }
+
+        .members-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .member-chip {
+            background: #e8f0fe;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Event History */
+        .event-list {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .event-item {
+            padding: 15px 20px;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: background 0.3s;
+        }
+
+        .event-item:hover {
+            background: #f8f9fa;
+        }
+
+        .event-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .event-icon.on {
+            background: #d4edda;
+            color: #28a745;
+        }
+
+        .event-icon.off {
+            background: #f8d7da;
+            color: #dc3545;
+        }
+
+        .event-details {
+            flex: 1;
+        }
+
+        .event-action {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .event-time {
+            font-size: 12px;
+            color: #999;
+        }
+
+        /* Loading State */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: white;
+        }
+
+        .spinner {
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top: 3px solid white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.1);
+            }
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .app-header {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .device-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .auth-card {
+                padding: 30px 20px;
+            }
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-size: 14px;
+            z-index: 2000;
+            animation: slideUp 0.3s ease;
+            white-space: nowrap;
+            font-weight: 500;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            background: white;
+            border-radius: 15px;
+        }
+
+        .empty-icon {
+            font-size: 64px;
+            color: #ccc;
+            margin-bottom: 20px;
+        }
+
+        /* Firebase Setup Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 3000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .code-block {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 10px;
+            font-family: monospace;
+            font-size: 12px;
+            overflow-x: auto;
+            margin: 15px 0;
+        }
+
+        .demo-mode-badge {
+            background: #ffc107;
+            color: #333;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Splash Screen -->
+<div id="splashScreen" class="splash-screen">
+    <div class="splash-content">
+        <div class="splash-icon">
+            <i class="fas fa-lightbulb"></i>
+        </div>
+        <div class="splash-title">Tuya IoT Control</div>
+        <div class="splash-subtitle">Smart Home Management System</div>
+    </div>
+</div>
+
+<!-- Firebase Setup Modal -->
+<div id="firebaseSetupModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <i class="fas fa-database"></i> Firebase Setup Required
+        </div>
+        <p>To use this app with Firebase, you need to configure your Firebase project credentials.</p>
+        
+        <h4 style="margin-top: 20px;">Quick Setup Steps:</h4>
+        <ol style="margin: 15px 0 15px 20px;">
+            <li>Go to <a href="https://console.firebase.google.com" target="_blank">Firebase Console</a></li>
+            <li>Create a new project or select existing</li>
+            <li>Add a web app to your project</li>
+            <li>Copy the Firebase configuration object</li>
+            <li>Replace the config in the code</li>
+        </ol>
+        
+        <div class="code-block">
+            // Replace this in the script section:<br>
+            const firebaseConfig = {<br>
+            &nbsp;&nbsp;apiKey: "YOUR_API_KEY",<br>
+            &nbsp;&nbsp;authDomain: "YOUR_AUTH_DOMAIN",<br>
+            &nbsp;&nbsp;projectId: "YOUR_PROJECT_ID",<br>
+            &nbsp;&nbsp;storageBucket: "YOUR_STORAGE_BUCKET",<br>
+            &nbsp;&nbsp;messagingSenderId: "YOUR_SENDER_ID",<br>
+            &nbsp;&nbsp;appId: "YOUR_APP_ID"<br>
+            };
+        </div>
+        
+        <button class="btn btn-primary" onclick="useDemoMode()">
+            <i class="fas fa-play"></i> Continue with Demo Mode
+        </button>
+        <button class="btn btn-secondary" onclick="closeModal()" style="margin-top: 10px;">
+            <i class="fas fa-times"></i> Close
+        </button>
+    </div>
+</div>
+
+<!-- Auth Container -->
+<div id="authContainer" class="auth-container" style="display: none;">
+    <div id="loginForm" class="auth-card">
+        <div class="auth-header">
+            <div class="auth-icon">
+                <i class="fas fa-plug"></i>
+            </div>
+            <div class="auth-title">Welcome Back</div>
+            <div class="auth-subtitle">Sign in to control your smart devices</div>
+        </div>
+        <div class="input-group">
+            <label>Email Address</label>
+            <input type="email" id="loginEmail" placeholder="Enter your email" value="ali@testapp.com">
+        </div>
+        <div class="input-group">
+            <label>Password</label>
+            <input type="password" id="loginPassword" placeholder="Enter your password" value="12345678">
+        </div>
+        <button class="btn btn-primary" onclick="login()">Sign In</button>
+        <div class="auth-link">
+            Don't have an account? <a onclick="showRegister()">Create Account</a>
+        </div>
+    </div>
+
+    <div id="registerForm" class="auth-card" style="display: none;">
+        <div class="auth-header">
+            <div class="auth-icon">
+                <i class="fas fa-user-plus"></i>
+            </div>
+            <div class="auth-title">Create Account</div>
+            <div class="auth-subtitle">Join the smart home revolution</div>
+        </div>
+        <div class="input-group">
+            <label>Full Name</label>
+            <input type="text" id="registerName" placeholder="Enter your full name">
+        </div>
+        <div class="input-group">
+            <label>Email Address</label>
+            <input type="email" id="registerEmail" placeholder="Enter your email">
+        </div>
+        <div class="input-group">
+            <label>Password</label>
+            <input type="password" id="registerPassword" placeholder="Create a password">
+        </div>
+        <button class="btn btn-primary" onclick="register()">Create Account</button>
+        <div class="auth-link">
+            Already have an account? <a onclick="showLogin()">Sign In</a>
+        </div>
+    </div>
+</div>
+
+<!-- Main App Container -->
+<div id="appContainer" class="app-container">
+    <div class="app-header">
+        <div class="logo-section">
+            <div class="logo-icon">
+                <i class="fas fa-microchip"></i>
+            </div>
+            <div class="logo-text">Tuya IoT Control</div>
+            <div id="modeBadge" class="demo-mode-badge" style="display: none;">
+                <i class="fas fa-flask"></i> Demo Mode
+            </div>
+        </div>
+        <div class="group-info">
+            <div id="groupBadge" class="group-badge">
+                <i class="fas fa-users"></i> No Group Selected
+            </div>
+            <div class="user-info">
+                <span id="userName" class="user-name"></span>
+                <button class="logout-btn" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="nav-tabs">
+        <button class="nav-tab active" onclick="switchTab('devices')">
+            <i class="fas fa-microchip"></i> Devices
+        </button>
+        <button class="nav-tab" onclick="switchTab('groups')">
+            <i class="fas fa-users"></i> Groups
+        </button>
+        <button class="nav-tab" onclick="switchTab('history')">
+            <i class="fas fa-history"></i> History
+        </button>
+    </div>
+
+    <!-- Devices Panel -->
+    <div id="devicesPanel" class="panel active">
+        <button class="btn btn-primary btn-pair" onclick="pairDevice()">
+            <i class="fas fa-plus-circle"></i> Pair New Device
+        </button>
+        <div id="deviceList" class="device-grid">
+            <!-- Devices will be loaded here -->
+        </div>
+    </div>
+
+    <!-- Groups Panel -->
+    <div id="groupsPanel" class="panel">
+        <div id="groupManagement">
+            <!-- Group content will be loaded here -->
+        </div>
+    </div>
+
+    <!-- History Panel -->
+    <div id="historyPanel" class="panel">
+        <div id="eventList" class="event-list">
+            <!-- Events will be loaded here -->
+        </div>
+    </div>
+</div>
+
+<script>
+    // ============ FIREBASE CONFIGURATION ============
+    // REPLACE THIS WITH YOUR FIREBASE PROJECT CONFIGURATION
+    // Get your config from: https://console.firebase.google.com/project/_/settings/general/
+    const firebaseConfig = {
+        apiKey: "YOUR_API_KEY_HERE",  // Replace with your actual API key
+        authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+        projectId: "YOUR_PROJECT_ID",
+        storageBucket: "YOUR_PROJECT_ID.appspot.com",
+        messagingSenderId: "YOUR_SENDER_ID",
+        appId: "YOUR_APP_ID"
+    };
+    
+    // Flag to check if Firebase is configured
+    let firebaseConfigured = false;
+    let useLocalStorage = false;
+    
+    // Try to initialize Firebase
+    try {
+        if (firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY_HERE") {
+            firebase.initializeApp(firebaseConfig);
+            firebaseConfigured = true;
+            console.log('Firebase initialized successfully');
+        } else {
+            throw new Error('Firebase not configured');
+        }
+    } catch (error) {
+        console.warn('Firebase not configured, using local storage mode:', error.message);
+        useLocalStorage = true;
+        document.getElementById('modeBadge').style.display = 'inline-block';
+    }
+    
+    const auth = firebaseConfigured ? firebase.auth() : null;
+    const db = firebaseConfigured ? firebase.firestore() : null;
+    
+    // Local Storage Data Manager
+    class LocalStorageManager {
+        constructor() {
+            this.users = JSON.parse(localStorage.getItem('users') || '[]');
+            this.groups = JSON.parse(localStorage.getItem('groups') || '[]');
+            this.devices = JSON.parse(localStorage.getItem('devices') || '[]');
+            this.events = JSON.parse(localStorage.getItem('events') || '[]');
+            this.currentUser = null;
+            
+            // Initialize with dummy data if empty
+            if (this.users.length === 0) {
+                this.initDummyData();
+            }
+        }
+        
+        initDummyData() {
+            // Create dummy user
+            this.users.push({
+                userId: 'user_1',
+                name: 'Ali Khan',
+                email: 'ali@testapp.com',
+                password: '12345678',
+                groupId: 'group_1'
+            });
+            
+            // Create dummy group
+            this.groups.push({
+                groupId: 'group_1',
+                groupName: 'Home Control',
+                inviteCode: 'HOME123'
+            });
+            
+            // Create dummy device
+            this.devices.push({
+                deviceId: 'LR_LIGHT_01',
+                deviceName: 'Living Room Light',
+                groupId: 'group_1',
+                deviceStatus: false
+            });
+            
+            this.saveAll();
+        }
+        
+        saveAll() {
+            localStorage.setItem('users', JSON.stringify(this.users));
+            localStorage.setItem('groups', JSON.stringify(this.groups));
+            localStorage.setItem('devices', JSON.stringify(this.devices));
+            localStorage.setItem('events', JSON.stringify(this.events));
+        }
+        
+        register(name, email, password) {
+            const existingUser = this.users.find(u => u.email === email);
+            if (existingUser) {
+                throw new Error('Email already registered');
+            }
+            
+            const newUser = {
+                userId: 'user_' + Date.now(),
+                name: name,
+                email: email,
+                password: password
+            };
+            
+            this.users.push(newUser);
+            this.saveAll();
+            return newUser;
+        }
+        
+        login(email, password) {
+            const user = this.users.find(u => u.email === email && u.password === password);
+            if (!user) {
+                throw new Error('Invalid email or password');
+            }
+            this.currentUser = user;
+            return user;
+        }
+        
+        logout() {
+            this.currentUser = null;
+        }
+        
+        getCurrentUser() {
+            return this.currentUser;
+        }
+        
+        createGroup(groupName, userId) {
+            const groupId = 'group_' + Date.now();
+            const inviteCode = groupName.substring(0, 3).toUpperCase() + Math.floor(Math.random() * 1000);
+            
+            this.groups.push({
+                groupId: groupId,
+                groupName: groupName,
+                inviteCode: inviteCode,
+                createdBy: userId
+            });
+            
+            // Update user's group
+            const user = this.users.find(u => u.userId === userId);
+            if (user) user.groupId = groupId;
+            
+            this.saveAll();
+            return { groupId, groupName, inviteCode };
+        }
+        
+        joinGroup(inviteCode, userId) {
+            const group = this.groups.find(g => g.inviteCode === inviteCode);
+            if (!group) {
+                throw new Error('Invalid invite code');
+            }
+            
+            const user = this.users.find(u => u.userId === userId);
+            if (user) user.groupId = group.groupId;
+            
+            this.saveAll();
+            return group;
+        }
+        
+        getUserGroup(userId) {
+            const user = this.users.find(u => u.userId === userId);
+            if (user && user.groupId) {
+                return this.groups.find(g => g.groupId === user.groupId);
+            }
+            return null;
+        }
+        
+        getGroupDevices(groupId) {
+            return this.devices.filter(d => d.groupId === groupId);
+        }
+        
+        addDevice(deviceName, groupId) {
+            const newDevice = {
+                deviceId: 'DEVICE_' + Date.now(),
+                deviceName: deviceName,
+                groupId: groupId,
+                deviceStatus: false
+            };
+            this.devices.push(newDevice);
+            this.saveAll();
+            return newDevice;
+        }
+        
+        updateDeviceStatus(deviceId, status) {
+            const device = this.devices.find(d => d.deviceId === deviceId);
+            if (device) {
+                device.deviceStatus = status;
+                this.saveAll();
+            }
+        }
+        
+        addEvent(userName, deviceName, action, groupId) {
+            const newEvent = {
+                eventId: 'event_' + Date.now(),
+                userName: userName,
+                deviceName: deviceName,
+                action: action,
+                timestamp: new Date().toISOString(),
+                groupId: groupId
+            };
+            this.events.unshift(newEvent);
+            // Keep only last 50 events
+            if (this.events.length > 50) this.events.pop();
+            this.saveAll();
+            return newEvent;
+        }
+        
+        getGroupEvents(groupId) {
+            return this.events.filter(e => e.groupId === groupId);
+        }
+        
+        getGroupMembers(groupId) {
+            return this.users.filter(u => u.groupId === groupId);
+        }
+    }
+    
+    // Initialize local storage manager
+    const localStorageManager = new LocalStorageManager();
+    
+    // Global variables
+    let currentUser = null;
+    let currentGroup = null;
+    let eventListeners = [];
+    
+    // Show toast message
+    function showToast(message, isError = false) {
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.textContent = message;
+        toast.style.background = isError ? 'rgba(220, 53, 69, 0.95)' : 'rgba(40, 167, 69, 0.95)';
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+    
+    // Hide splash screen
+    function hideSplash() {
+        setTimeout(() => {
+            const splash = document.getElementById('splashScreen');
+            splash.style.opacity = '0';
+            setTimeout(() => {
+                splash.style.display = 'none';
+                document.getElementById('authContainer').style.display = 'flex';
+            }, 500);
+        }, 1500);
+    }
+    
+    // Show/hide forms
+    function showRegister() {
+        document.getElementById('loginForm').style.display = 'none';
+        document.getElementById('registerForm').style.display = 'block';
+    }
+    
+    function showLogin() {
+        document.getElementById('registerForm').style.display = 'none';
+        document.getElementById('loginForm').style.display = 'block';
+    }
+    
+    // User registration
+    async function register() {
+        const name = document.getElementById('registerName').value;
+        const email = document.getElementById('registerEmail').value;
+        const password = document.getElementById('registerPassword').value;
+        
+        if (!name || !email || !password) {
+            showToast('Please fill all fields', true);
+            return;
+        }
+        
+        try {
+            if (useLocalStorage) {
+                localStorageManager.register(name, email, password);
+                showToast('Account created successfully! Please login.');
+                showLogin();
+            } else if (firebaseConfigured) {
+                const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+                await db.collection('users').doc(userCredential.user.uid).set({
+                    userId: userCredential.user.uid,
+                    name: name,
+                    email: email,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                showToast('Account created successfully!');
+            }
+        } catch (error) {
+            showToast(error.message, true);
+        }
+    }
+    
+    // User login
+    async function login() {
+        const email = document.getElementById('loginEmail').value;
+        const password = document.getElementById('loginPassword').value;
+        
+        if (!email || !password) {
+            showToast('Please enter email and password', true);
+            return;
+        }
+        
+        try {
+            if (useLocalStorage) {
+                currentUser = localStorageManager.login(email, password);
+                document.getElementById('authContainer').style.display = 'none';
+                document.getElementById('appContainer').style.display = 'block';
+                document.getElementById('userName').textContent = currentUser.name;
+                loadUserData();
+            } else if (firebaseConfigured) {
+                await auth.signInWithEmailAndPassword(email, password);
+            }
+            showToast('Login successful!');
+        } catch (error) {
+            showToast(error.message, true);
+        }
+    }
+    
+    // User logout
+    async function logout() {
+        try {
+            if (useLocalStorage) {
+                localStorageManager.logout();
+                currentUser = null;
+                location.reload();
+            } else if (firebaseConfigured) {
+                await auth.signOut();
+                location.reload();
+            }
+        } catch (error) {
+            showToast('Error logging out', true);
+        }
+    }
+    
+    // Load user data
+    async function loadUserData() {
+        if (useLocalStorage) {
+            const group = localStorageManager.getUserGroup(currentUser.userId);
+            if (group) {
+                currentGroup = group;
+                document.getElementById('groupBadge').innerHTML = `<i class="fas fa-users"></i> ${group.groupName}`;
+                loadDevices();
+                loadEvents();
+                loadMembers();
+            } else {
+                showGroupSetup();
+            }
+        } else if (firebaseConfigured && currentUser) {
+            const userDoc = await db.collection('users').doc(currentUser.uid).get();
+            if (userDoc.exists) {
+                const userData = userDoc.data();
+                document.getElementById('userName').textContent = userData.name;
+                
+                if (userData.groupId) {
+                    await loadGroupData(userData.groupId);
+                } else {
+                    showGroupSetup();
+                }
+            }
+        }
+    }
+    
+    // Load group data (Firebase)
+    async function loadGroupData(groupId) {
+        const groupDoc = await db.collection('groups').doc(groupId).get();
+        if (groupDoc.exists) {
+            currentGroup = { id: groupDoc.id, ...groupDoc.data() };
+            document.getElementById('groupBadge').innerHTML = `<i class="fas fa-users"></i> ${currentGroup.groupName}`;
+            loadDevices();
+            loadEvents();
+            loadMembers();
+        }
+    }
+    
+    // Show group setup UI
+    function showGroupSetup() {
+        const groupPanel = document.getElementById('groupsPanel');
+        groupPanel.innerHTML = `
+            <div class="group-card">
+                <h3><i class="fas fa-plus-circle"></i> Create New Group</h3>
+                <div class="input-group">
+                    <input type="text" id="newGroupName" placeholder="Group Name" style="margin-top: 15px;">
+                </div>
+                <button class="btn btn-primary" onclick="createGroup()">Create Group</button>
+            </div>
+            <div class="group-card">
+                <h3><i class="fas fa-sign-in-alt"></i> Join Existing Group</h3>
+                <div class="input-group">
+                    <input type="text" id="inviteCode" placeholder="Enter Invite Code" style="margin-top: 15px;">
+                </div>
+                <button class="btn btn-primary" onclick="joinGroup()">Join Group</button>
+            </div>
+        `;
+    }
+    
+    // Create new group
+    async function createGroup() {
+        const groupName = document.getElementById('newGroupName').value;
+        if (!groupName) {
+            showToast('Please enter group name', true);
+            return;
+        }
+        
+        try {
+            if (useLocalStorage) {
+                const group = localStorageManager.createGroup(groupName, currentUser.userId);
+                showToast('Group created successfully! Invite code: ' + group.inviteCode);
+                location.reload();
+            } else if (firebaseConfigured) {
+                const groupId = Date.now().toString();
+                const inviteCode = groupName.substring(0, 3).toUpperCase() + Math.floor(Math.random() * 1000);
+                
+                await db.collection('groups').doc(groupId).set({
+                    groupId: groupId,
+                    groupName: groupName,
+                    inviteCode: inviteCode,
+                    createdBy: currentUser.uid,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                
+                await db.collection('users').doc(currentUser.uid).update({
+                    groupId: groupId
+                });
+                
+                showToast('Group created successfully! Invite code: ' + inviteCode);
+                location.reload();
+            }
+        } catch (error) {
+            showToast('Error creating group: ' + error.message, true);
+        }
+    }
+    
+    // Join group
+    async function joinGroup() {
+        const inviteCode = document.getElementById('inviteCode').value.toUpperCase();
+        if (!inviteCode) {
+            showToast('Please enter invite code', true);
+            return;
+        }
+        
+        try {
+            if (useLocalStorage) {
+                const group = localStorageManager.joinGroup(inviteCode, currentUser.userId);
+                showToast('Joined group: ' + group.groupName);
+                location.reload();
+            } else if (firebaseConfigured) {
+                const groupQuery = await db.collection('groups')
+                    .where('inviteCode', '==', inviteCode)
+                    .limit(1)
+                    .get();
+                
+                if (groupQuery.empty) {
+                    showToast('Invalid invite code', true);
+                    return;
+                }
+                
+                const group = groupQuery.docs[0];
+                await db.collection('users').doc(currentUser.uid).update({
+                    groupId: group.id
+                });
+                
+                showToast('Joined group successfully!');
+                location.reload();
+            }
+        } catch (error) {
+            showToast('Error joining group: ' + error.message, true);
+        }
+    }
+    
+    // Load devices
+    function loadDevices() {
+        const deviceList = document.getElementById('deviceList');
+        
+        let devices = [];
+        if (useLocalStorage) {
+            devices = localStorageManager.getGroupDevices(currentGroup.groupId);
+        }
+        
+        if (devices.length === 0) {
+            deviceList.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-icon">
+                        <i class="fas fa-microchip"></i>
+                    </div>
+                    <h3>No Devices Found</h3>
+                    <p>Click "Pair New Device" to add your first device</p>
+                </div>
+            `;
+            return;
+        }
+        
+        deviceList.innerHTML = devices.map(device => `
+            <div class="device-card">
+                <div class="device-header">
+                    <div class="device-icon">
+                        <i class="fas fa-lightbulb"></i>
+                    </div>
+                    <div class="device-status ${device.deviceStatus ? 'status-on' : 'status-off'}">
+                        ${device.deviceStatus ? 'ON' : 'OFF'}
+                    </div>
+                </div>
+                <div class="device-name">${escapeHtml(device.deviceName)}</div>
+                <div class="device-controls">
+                    <button class="control-btn btn-on" onclick="controlDevice('${device.deviceId}', true, '${escapeHtml(device.deviceName)}')">
+                        <i class="fas fa-power-off"></i> Turn ON
+                    </button>
+                    <button class="control-btn btn-off" onclick="controlDevice('${device.deviceId}', false, '${escapeHtml(device.deviceName)}')">
+                        <i class="fas fa-power-off"></i> Turn OFF
+                    </button>
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    // Control device
+    async function controlDevice(deviceId, turnOn, deviceName) {
+        const action = turnOn ? 'ON' : 'OFF';
+        
+        try {
+            if (useLocalStorage) {
+                localStorageManager.updateDeviceStatus(deviceId, turnOn);
+                localStorageManager.addEvent(currentUser.name, deviceName, action, currentGroup.groupId);
+                showToast(`${currentUser.name} turned ${action} ${deviceName}`);
+                loadDevices();
+                loadEvents();
+            } else if (firebaseConfigured) {
+                const userDoc = await db.collection('users').doc(currentUser.uid).get();
+                const userName = userDoc.data().name;
+                
+                await db.collection('devices').doc(deviceId).update({
+                    deviceStatus: turnOn
+                });
+                
+                await db.collection('events').add({
+                    eventId: Date.now().toString(),
+                    userName: userName,
+                    deviceName: deviceName,
+                    action: action,
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                    groupId: currentGroup.id
+                });
+                
+                showToast(`${userName} turned ${action} ${deviceName}`);
+            }
+        } catch (error) {
+            showToast('Error controlling device: ' + error.message, true);
+        }
+    }
+    
+    // Load events
+    function loadEvents() {
+        const eventList = document.getElementById('eventList');
+        
+        let events = [];
+        if (useLocalStorage) {
+            events = localStorageManager.getGroupEvents(currentGroup.groupId);
+        }
+        
+        if (events.length === 0) {
+            eventList.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-icon">
+                        <i class="fas fa-history"></i>
+                    </div>
+                    <h3>No Events Yet</h3>
+                    <p>Device actions will appear here</p>
+                </div>
+            `;
+            return;
+        }
+        
+        eventList.innerHTML = events.map(event => {
+            const time = new Date(event.timestamp).toLocaleString();
+            const isOn = event.action === 'ON';
+            return `
+                <div class="event-item">
+                    <div class="event-icon ${isOn ? 'on' : 'off'}">
+                        <i class="fas ${isOn ? 'fa-power-off' : 'fa-ban'}"></i>
+                    </div>
+                    <div class="event-details">
+                        <div class="event-action">
+                            <strong>${escapeHtml(event.userName)}</strong> turned <strong>${event.action}</strong> 
+                            <strong>${escapeHtml(event.deviceName)}</strong>
+                        </div>
+                        <div class="event-time">
+                            <i class="far fa-clock"></i> ${time}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+    
+    // Load group members
+    function loadMembers() {
+        const groupPanel = document.getElementById('groupsPanel');
+        
+        let members = [];
+        if (useLocalStorage) {
+            members = localStorageManager.getGroupMembers(currentGroup.groupId);
+        }
+        
+        groupPanel.innerHTML = `
+            <div class="group-card">
+                <h3><i class="fas fa-info-circle"></i> Group Information</h3>
+                <p><strong>Group Name:</strong> ${escapeHtml(currentGroup.groupName)}</p>
+                <p><strong>Invite Code:</strong></p>
+                <div class="invite-code">${currentGroup.inviteCode}</div>
+                <button class="btn btn-secondary" onclick="copyInviteCode()">
+                    <i class="fas fa-copy"></i> Copy Invite Code
+                </button>
+            </div>
+            <div class="group-card">
+                <h3><i class="fas fa-users"></i> Group Members (${members.length})</h3>
+                <div class="members-list">
+                    ${members.map(member => `
+                        <div class="member-chip">
+                            <i class="fas fa-user-circle"></i>
+                            ${escapeHtml(member.name)}
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+    
+    // Copy invite code
+    function copyInviteCode() {
+        navigator.clipboard.writeText(currentGroup.inviteCode);
+        showToast('Invite code copied to clipboard!');
+    }
+    
+    // Pair new device
+    async function pairDevice() {
+        showToast('Searching for Tuya devices...');
+        
+        setTimeout(async () => {
+            const newDeviceName = 'Smart Light ' + Math.floor(Math.random() * 100);
+            
+            try {
+                if (useLocalStorage) {
+                    localStorageManager.addDevice(newDeviceName, currentGroup.groupId);
+                    showToast(`New device "${newDeviceName}" paired successfully!`);
+                    loadDevices();
+                } else if (firebaseConfigured) {
+                    const newDeviceId = 'DEVICE_' + Date.now();
+                    await db.collection('devices').doc(newDeviceId).set({
+                        deviceId: newDeviceId,
+                        deviceName: newDeviceName,
+                        groupId: currentGroup.id,
+                        deviceStatus: false,
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                    showToast(`New device "${newDeviceName}" paired successfully!`);
+                }
+            } catch (error) {
+                showToast('Error pairing device: ' + error.message, true);
+            }
+        }, 2000);
+    }
+    
+    // Switch tabs
+    function switchTab(tab) {
+        document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.remove('active'));
+        event.target.classList.add('active');
+        
+        document.querySelectorAll('.panel').forEach(panel => panel.classList.remove('active'));
+        document.getElementById(`${tab}Panel`).classList.add('active');
+        
+        if (tab === 'history' && currentGroup) {
+            loadEvents();
+        }
+    }
+    
+    // Escape HTML
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    // Demo mode
+    function useDemoMode() {
+        useLocalStorage = true;
+        firebaseConfigured = false;
+        document.getElementById('modeBadge').style.display = 'inline-block';
+        closeModal();
+        showToast('Running in Demo Mode with local storage');
+    }
+    
+    function closeModal() {
+        document.getElementById('firebaseSetupModal').style.display = 'none';
+    }
+    
+    // Auth state listener (Firebase)
+    if (firebaseConfigured) {
+        auth.onAuthStateChanged(async (user) => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('authContainer').style.display = 'none';
+                document.getElementById('appContainer').style.display = 'block';
+                await loadUserData();
+            } else {
+                currentUser = null;
+                document.getElementById('appContainer').style.display = 'none';
+                document.getElementById('authContainer').style.display = 'flex';
+                showLogin();
+            }
+        });
+    }
+    
+    // Check if Firebase is configured, show modal if not
+    if (!firebaseConfigured && !useLocalStorage) {
+        setTimeout(() => {
+            document.getElementById('firebaseSetupModal').style.display = 'flex';
+        }, 1000);
+    }
+    
+    // Start the app
+    hideSplash();
+</script>
+
+</body>
+</html>
